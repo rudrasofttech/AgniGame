@@ -5,11 +5,13 @@ const ASSETS = [
     './',
     './index.html',
     './manifest.json',
+    './privacy.html',
 
     // Scripts
     './js/phaser.min.js',
     './js/gl.js',
     './js/jquery.min.js',
+    './js/monetize.js',
 
     // Fonts
     './fonts/armalite.ttf',
@@ -59,6 +61,8 @@ const ASSETS = [
     './images/icon-192.png',
     './images/icon-384.png',
     './images/icon-512.png',
+    './images/icon-maskable-192.png',
+    './images/icon-maskable-512.png',
 
     // Sounds
     './sounds/bg.mp3',
@@ -105,6 +109,12 @@ self.addEventListener('activate', function (event) {
 
 // Fetch: cache-first strategy
 self.addEventListener('fetch', function (event) {
+    var url = new URL(event.request.url);
+    // Leave purchase checks, ads and other sites to the network.
+    if (event.request.method !== 'GET' || url.origin !== self.location.origin ||
+        url.pathname.indexOf('/api/') !== -1) {
+        return;
+    }
     event.respondWith(
         caches.match(event.request).then(function (cachedResponse) {
             if (cachedResponse) {

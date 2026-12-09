@@ -218,10 +218,10 @@ var initState = {
 
         //load music files
         game.load.audio('bg', ['sounds/bg.mp3', 'sounds/bg.ogg']);
-        game.load.audio('agni', ['sounds/agni.mp3', 'sounds/agni.ogg']);
-        game.load.audio('exp', ['sounds/exp.mp3', 'sounds/exp.ogg']);
-        game.load.audio('expbd', ['sounds/exp-bd.mp3', 'sounds/exp-bd.ogg']);
-        game.load.audio('exphit', ['sounds/exp-hit.mp3', 'sounds/exp-hit.ogg']);
+        game.load.audio('agni', ['sounds/Agni.mp3', 'sounds/Agni.ogg']);
+        game.load.audio('exp', ['sounds/Exp.mp3', 'sounds/Exp.ogg']);
+        game.load.audio('expbd', ['sounds/Exp-bd.mp3', 'sounds/Exp-bd.ogg']);
+        game.load.audio('exphit', ['sounds/Exp-hit.mp3', 'sounds/Exp-hit.ogg']);
         game.load.audio('click', ['sounds/click.mp3', 'sounds/click.ogg']);
     },
     create: function () {
@@ -374,6 +374,9 @@ var stageOptionState = {
                 });
             }
         });
+
+        // "Remove ads" purchase button (Google Play app only).
+        if (typeof addRemoveAdsButton === 'function') addRemoveAdsButton(this);
 
         // Ask for a Store review once the player has made some progress
         // (logic lives in index.html so it can use a normal HTML overlay).
@@ -748,13 +751,15 @@ var level1State = {
                 safeStorage.set('stageCleared', 2);
             }
 
-            game.state.start('stage');
+            // Level is over: natural break for an ad (skipped if ads are off).
+            agniLevelBreak(function () { game.state.start('stage'); });
         });
     },
     showFailurePopup: function () {
         var p = new Popup(this, "You had just one job!", "Back", function (item) {
             stopStartSound();
-            game.state.start('stage');
+            // Level is over: natural break for an ad (skipped if ads are off).
+            agniLevelBreak(function () { game.state.start('stage'); });
         });
     },
     updateEnemyLabel: function () {
@@ -1105,13 +1110,15 @@ var level2State = {
             if (parseInt(safeStorage.get('stageCleared'), 10) < 3) {
                 safeStorage.set('stageCleared', 3);
             }
-            game.state.start('stage');
+            // Level is over: natural break for an ad (skipped if ads are off).
+            agniLevelBreak(function () { game.state.start('stage'); });
         });
     },
     showFailurePopup: function () {
         var p = new Popup(this, "Disappointing!", "Back", function (item) {
             stopStartSound();
-            game.state.start('stage');
+            // Level is over: natural break for an ad (skipped if ads are off).
+            agniLevelBreak(function () { game.state.start('stage'); });
         });
     },
     updateEnemyLabel: function () {
@@ -1752,13 +1759,15 @@ var mainState = {
                 safeStorage.set('stageCleared', this.stageIndex + 1);
             }
 
-            game.state.start('stage');
+            // Level is over: natural break for an ad (skipped if ads are off).
+            agniLevelBreak(function () { game.state.start('stage'); });
         });
     },
     showFailurePopup: function () {
         var p = new Popup(this, this.failureMessage, "Next", function (item) {
             stopStartSound();
-            game.state.start('stage');
+            // Level is over: natural break for an ad (skipped if ads are off).
+            agniLevelBreak(function () { game.state.start('stage'); });
         });
 
     },
@@ -2287,7 +2296,83 @@ var SceneBuilder = function (state) {
         state.novolume.visible = true;
     }
 
+    addFullscreenButton(state);
 }
+
+// ---------------- Fullscreen toggle ----------------
+// Shown on desktop (mouse) devices where the browser supports fullscreen,
+// e.g. the installed Microsoft Store app, which opens in a window.
+function isFullscreenNow() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement ||
+        document.mozFullScreenElement || document.msFullscreenElement);
+}
+
+function fullscreenSupported() {
+    var el = document.documentElement;
+    var api = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+    var touchOnly = window.matchMedia && window.matchMedia('(pointer: coarse)').matches &&
+        !window.matchMedia('(any-pointer: fine)').matches;
+    return !!api && document.fullscreenEnabled !== false && !touchOnly;
+}
+
+// Draws the "expand" (four outward corners) or "shrink" (four inward corners) icon.
+function drawFullscreenIcon(g, exiting) {
+    var s = 13, l = 8; // half size of icon, length of each corner arm
+    g.clear();
+    g.lineStyle(3, 0xffffff, 1);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+        var cx = c[0] * s, cy = c[1] * s;
+        if (!exiting) {
+            g.moveTo(cx - c[0] * l, cy); g.lineTo(cx, cy); g.lineTo(cx, cy - c[1] * l);
+        } else {
+            var ix = c[0] * (s - l), iy = c[1] * (s - l);
+            g.moveTo(cx, iy); g.lineTo(ix, iy); g.lineTo(ix, cy);
+        }
+    });
+}
+
+function addFullscreenButton(state) {
+    if (!fullscreenSupported()) return;
+
+    // Transparent hit area so the whole icon square is clickable.
+    var btn = state.game.add.sprite(game.world.width - 32, game.world.height - 26);
+    btn.anchor.setTo(0.5);
+    var hit = state.game.add.graphics(0, 0);
+    hit.beginFill(0x000000, 0.001);
+    hit.drawRect(-20, -20, 40, 40);
+    hit.endFill();
+    btn.addChild(hit);
+    var icon = state.game.add.graphics(0, 0);
+    btn.addChild(icon);
+    drawFullscreenIcon(icon, isFullscreenNow());
+
+    btn.inputEnabled = true;
+    btn.input.useHandCursor = true;
+    btn.events.onInputDown.add(function () {
+        if (typeof toggleFullScreen === 'function') toggleFullScreen();
+    });
+    state.fullscreenIcon = icon;
+}
+
+(function () {
+    function refreshIcon() {
+        var st = game.state.getCurrentState && game.state.getCurrentState();
+        if (st && st.fullscreenIcon && st.fullscreenIcon.game) {
+            drawFullscreenIcon(st.fullscreenIcon, isFullscreenNow());
+        }
+        // Re-fit the canvas to the new window size.
+        setTimeout(function () { game.scale.refresh(); }, 100);
+    }
+    ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']
+        .forEach(function (ev) { document.addEventListener(ev, refreshIcon); });
+
+    // "F" key toggles fullscreen (Esc already exits it).
+    document.addEventListener('keydown', function (e) {
+        if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.altKey && !e.metaKey && fullscreenSupported()) {
+            if (typeof toggleFullScreen === 'function') toggleFullScreen();
+        }
+    });
+})();
 
 function startSound() {
     if (safeStorage.get('volumestatus') === 'true') {
