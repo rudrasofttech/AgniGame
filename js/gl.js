@@ -374,6 +374,12 @@ var stageOptionState = {
                 });
             }
         });
+
+        // Ask for a Store review once the player has made some progress
+        // (logic lives in index.html so it can use a normal HTML overlay).
+        if (typeof maybeAskForReview === 'function') {
+            game.time.events.add(Phaser.Timer.SECOND, maybeAskForReview);
+        }
     },
     update: function () { }
 };
