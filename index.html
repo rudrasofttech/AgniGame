@@ -125,7 +125,7 @@
             align-items: center;
             justify-content: center;
         }
-        #installPopup {
+        #installPopup, #reviewPopup {
             background: #01203B;
             border: 2px solid #42515E;
             border-radius: 16px;
@@ -137,38 +137,38 @@
             text-align: center;
             position: relative;
         }
-        #installPopup img {
+        #installPopup img, #reviewPopup img {
             width: 64px;
             height: 64px;
             border-radius: 14px;
             margin-bottom: 12px;
         }
-        #installPopup h2 {
+        #installPopup h2, #reviewPopup h2 {
             font-family: armalite, Arial, sans-serif;
             font-size: 22px;
             margin: 0 0 6px;
             color: #E8C252;
         }
-        #installPopup p.subtitle {
+        #installPopup p.subtitle, #reviewPopup p.subtitle {
             font-size: 13px;
             color: #aac;
             margin: 0 0 18px;
         }
-        #installPopup ol {
+        #installPopup ol, #reviewPopup ol {
             text-align: left;
             padding-left: 20px;
             margin: 0 0 20px;
             line-height: 1.8;
             font-size: 14px;
         }
-        #installPopup ol li {
+        #installPopup ol li, #reviewPopup ol li {
             margin-bottom: 4px;
         }
-        #installPopup ol li .icon {
+        #installPopup ol li .icon, #reviewPopup ol li .icon {
             font-style: normal;
             font-size: 16px;
         }
-        #installPopup .btn-install {
+        #installPopup .btn-install, #reviewPopup .btn-install {
             display: block;
             width: 100%;
             padding: 12px;
@@ -181,7 +181,7 @@
             cursor: pointer;
             margin-bottom: 10px;
         }
-        #installPopup .btn-dismiss {
+        #installPopup .btn-dismiss, #reviewPopup .btn-dismiss {
             display: block;
             width: 100%;
             padding: 10px;
@@ -192,8 +192,25 @@
             cursor: pointer;
             text-decoration: underline;
         }
-        #installPopup .btn-dismiss:hover { color: #fff; }
-        #installPopup .close-x {
+        #installPopup .btn-dismiss:hover, #reviewPopup .btn-dismiss:hover { color: #fff; }
+        /* Review popup reuses the install popup look */
+        #reviewOverlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75);
+            z-index: 10001;
+            align-items: center;
+            justify-content: center;
+        }
+        #reviewPopup .stars {
+            font-size: 34px;
+            color: #E8C252;
+            letter-spacing: 6px;
+            margin: 0 0 14px;
+        }
+        #installPopup .close-x, #reviewPopup .close-x {
             position: absolute;
             top: 10px; right: 14px;
             font-size: 20px;
@@ -206,6 +223,7 @@
         }
     </style>
     <script src="js/phaser.min.js"></script>
+    <script src="js/monetize.js"></script>
     <script src="js/gl.js"></script>
 
 </head>
@@ -255,7 +273,21 @@
         </div>
     </div>
 
-    <div id="loadingbar" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:280px; text-align:center; z-index:9998;">
+    <!-- Review Popup (shown by maybeAskForReview) -->
+    <div id="reviewOverlay">
+        <div id="reviewPopup" style="max-width:360px">
+            <button class="close-x" onclick="reviewLater()" aria-label="Close">&times;</button>
+            <img src="images/icon-192.png" alt="Agni" />
+            <h2>Enjoying Agni?</h2>
+            <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+            <p class="subtitle">You&rsquo;re defending the city well, Commander! A quick rating <span id="reviewStoreName">in the store</span> helps other players find the game.</p>
+            <button class="btn-install" onclick="reviewNow()">Rate Agni</button>
+            <button class="btn-dismiss" onclick="reviewLater()">Maybe later</button>
+            <button class="btn-dismiss" onclick="reviewNever()">No thanks</button>
+        </div>
+    </div>
+
+    <div id="loadingbar"style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:280px; text-align:center; z-index:9998;">
         <div style="font-family:armalite,Arial,sans-serif; font-size:22px; color:#fff; margin-bottom:10px;">Loading&hellip;</div>
         <div style="background:#1a3a5c; border-radius:8px; overflow:hidden; height:18px; width:100%;">
             <div id="loadingfill" style="background:#E8C252; height:100%; width:0%; transition:width 0.2s ease;"></div>
@@ -375,6 +407,85 @@
         window.addEventListener('load', function () {
             setTimeout(showInstallPopup, 4000);
         });
+    </script>
+
+    <script>
+        // ---------------- Review prompt ----------------
+        // The popup is shown only to players who installed Agni from a store,
+        // because only they can leave a rating there.
+        //
+        // Microsoft Store ID: Partner Center > Product management > Product identity
+        // (looks like "9NXXXXXXXXXX").
+        var MS_STORE_PRODUCT_ID = '';
+        // Google Play package name: the "Package ID" you choose in PWABuilder's
+        // Android options (e.g. "com.rudrasofttech.agni").
+        var PLAY_PACKAGE_NAME = '';
+
+        // First ask after this many stages are cleared (2 = Training + First Blood).
+        var REVIEW_FIRST_ASK_AT = 2;
+        // After "Maybe later", ask again once this many more stages are cleared.
+        var REVIEW_LATER_GAP = 2;
+
+        function reviewGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+        function reviewSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+
+        // Each store tells the app where it was opened from on launch; remember it.
+        (function () {
+            var ref = document.referrer || '';
+            if (ref === 'app-info://platform/microsoft-store') {
+                reviewSet('installSource', 'microsoft');
+            } else if (ref.indexOf('android-app://') === 0) {
+                reviewSet('installSource', 'play');
+            }
+        })();
+
+        function reviewStore() {
+            var src = reviewGet('installSource');
+            if (src === 'microsoft' && MS_STORE_PRODUCT_ID) return 'microsoft';
+            if (src === 'play' && PLAY_PACKAGE_NAME) return 'play';
+            return null;
+        }
+
+        function maybeAskForReview() {
+            var store = reviewStore();
+            if (!store) return;
+            if (reviewGet('reviewDone') === '1') return;
+            if (document.getElementById('installOverlay').style.display === 'flex') return;
+
+            var cleared = parseInt(reviewGet('stageCleared'), 10) || 0;
+            var askAt = parseInt(reviewGet('reviewAskAt'), 10) || REVIEW_FIRST_ASK_AT;
+            if (cleared < askAt) return;
+
+            document.getElementById('reviewStoreName').textContent =
+                store === 'play' ? 'on Google Play' : 'in the Microsoft Store';
+            document.getElementById('reviewOverlay').style.display = 'flex';
+        }
+
+        function closeReview() {
+            document.getElementById('reviewOverlay').style.display = 'none';
+        }
+
+        function reviewNow() {
+            var store = reviewStore();
+            reviewSet('reviewDone', '1');
+            closeReview();
+            if (store === 'microsoft') {
+                window.location.href = 'ms-windows-store://review/?ProductId=' + encodeURIComponent(MS_STORE_PRODUCT_ID);
+            } else if (store === 'play') {
+                window.location.href = 'market://details?id=' + encodeURIComponent(PLAY_PACKAGE_NAME);
+            }
+        }
+
+        function reviewLater() {
+            var cleared = parseInt(reviewGet('stageCleared'), 10) || 0;
+            reviewSet('reviewAskAt', cleared + REVIEW_LATER_GAP);
+            closeReview();
+        }
+
+        function reviewNever() {
+            reviewSet('reviewDone', '1');
+            closeReview();
+        }
     </script>
 
     <script>
