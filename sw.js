@@ -1,5 +1,5 @@
 // Bump this on every deploy so installed players get the new files.
-const CACHE_NAME = 'agni-v2';
+const CACHE_NAME = 'agni-v4';
 
 const ASSETS = [
     './',
@@ -12,6 +12,8 @@ const ASSETS = [
     './js/gl.js',
     './js/jquery.min.js',
     './js/monetize.js',
+    './js/survival.js',
+    './js/exit.js',
 
     // Fonts
     './fonts/armalite.ttf',

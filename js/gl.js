@@ -332,6 +332,8 @@ var introState = {
 };
 
 var stageOptionState = {
+    // 'modes' = choose Missions or Survival, 'levels' = the mission list.
+    view: 'modes',
     preload: function () { },
     create: function () {
 
@@ -341,24 +343,78 @@ var stageOptionState = {
             safeStorage.set('stageCleared', 0);
         }
 
+        if (this.view === 'levels') {
+            this.showLevels();
+        } else {
+            this.showModes();
+        }
+
+        // "Remove ads" purchase button (Google Play app only).
+        if (typeof addRemoveAdsButton === 'function') addRemoveAdsButton(this);
+
+        // Ask for a Store review once the player has made some progress
+        // (logic lives in index.html so it can use a normal HTML overlay).
+        if (typeof maybeAskForReview === 'function') {
+            game.time.events.add(Phaser.Timer.SECOND, maybeAskForReview);
+        }
+    },
+    // Clickable text that highlights on hover.
+    menuItem: function (x, y, label, style, onClick) {
+        var t = game.add.text(x, y, label, style);
+        t.anchor.set(0.5);
+        t.inputEnabled = true;
+        t.events.onInputOver.add(function (item) {
+            item.fill = scenery.mouseOverTextColor;
+            game.canvas.style.cursor = "pointer";
+        });
+        t.events.onInputOut.add(function (item) {
+            item.fill = scenery.mouseOutTextColor;
+            game.canvas.style.cursor = "default";
+        });
+        t.events.onInputDown.add(function () {
+            startClickSound();
+            game.canvas.style.cursor = "default";
+            onClick();
+        });
+        return t;
+    },
+
+    showModes: function () {
+        var self = this;
+        var cx = game.world.centerX;
+        var noteStyle = { font: '30px armalite', fill: '#ffffff', align: 'center', stroke: '#000000', strokeThickness: 5 };
+
+        this.menuItem(cx, 190, 'Missions', scenery.levelNameStyle, function () {
+            self.view = 'levels';
+            game.state.start('stage');
+        });
+        game.add.text(cx, 255, 'Five missions. Limited Agni missiles.', noteStyle).anchor.set(0.5);
+
+        var unlocked = parseInt(safeStorage.get('stageCleared'), 10) >= 1;
+        if (unlocked) {
+            this.menuItem(cx, 400, 'Survival', scenery.levelNameStyle, function () {
+                game.state.start('survival');
+            });
+            game.add.text(cx, 465, 'Endless attack. How long can the city last?', noteStyle).anchor.set(0.5);
+            var best = typeof survivalBestMs === 'function' ? survivalBestMs() : 0;
+            if (best > 0) {
+                var b = game.add.text(cx, 515, 'Best ' + formatSurvivalTime(best),
+                    { font: '30px armalite', fill: scenery.mouseOverTextColor, align: 'center', stroke: '#000000', strokeThickness: 5 });
+                b.anchor.set(0.5);
+            }
+        } else {
+            var locked = game.add.text(cx, 400, 'Survival', scenery.levelNameStyle);
+            locked.anchor.set(0.5);
+            locked.alpha = 0.45;
+            game.add.text(cx, 465, 'Complete Training to unlock', noteStyle).anchor.set(0.5);
+        }
+    },
+
+    showLevels: function () {
+        var self = this;
         levelConfig.forEach(function (cfg) {
             if (parseInt(safeStorage.get('stageCleared'), 10) >= cfg.minCleared) {
-                var lbl = game.add.text(game.world.centerX, cfg.yPos, cfg.name, scenery.levelNameStyle);
-                lbl.anchor.set(0.5);
-                lbl.inputEnabled = true;
-
-                lbl.events.onInputOver.add(function (item) {
-                    item.fill = scenery.mouseOverTextColor;
-                    game.canvas.style.cursor = "pointer";
-                });
-
-                lbl.events.onInputOut.add(function (item) {
-                    item.fill = scenery.mouseOutTextColor;
-                    game.canvas.style.cursor = "default";
-                });
-
-                lbl.events.onInputDown.add(function () {
-                    startClickSound();
+                self.menuItem(game.world.centerX, cfg.yPos, cfg.name, scenery.levelNameStyle, function () {
                     if (cfg.maxEnemy !== undefined) {
                         mainState.maxEnemy = cfg.maxEnemy;
                         mainState.maxShots = cfg.maxShots;
@@ -375,15 +431,13 @@ var stageOptionState = {
             }
         });
 
-        // "Remove ads" purchase button (Google Play app only).
-        if (typeof addRemoveAdsButton === 'function') addRemoveAdsButton(this);
-
-        // Ask for a Store review once the player has made some progress
-        // (logic lives in index.html so it can use a normal HTML overlay).
-        if (typeof maybeAskForReview === 'function') {
-            game.time.events.add(Phaser.Timer.SECOND, maybeAskForReview);
-        }
+        var back = this.menuItem(30, 40, 'Back', scenery.subHeadingTextStyle, function () {
+            self.view = 'modes';
+            game.state.start('stage');
+        });
+        back.anchor.set(0, 0.5);
     },
+
     update: function () { }
 };
 
@@ -2071,7 +2125,7 @@ var SceneBuilder = function (state) {
 
         }
 
-        if (state.key == "level2" || state.key == "level3" || state.key == "level4" || state.key == "level5") {
+        if (state.key == "level2" || state.key == "level3" || state.key == "level4" || state.key == "level5" || state.key == "survival") {
             state.bd2 = state.game.add.sprite(scenery.bd2.x, game.world.height - (scenery.ground.height + scenery.bd2.height), 'bd2');
             state.bd2.width = scenery.bd2.width;
             state.bd2.height = scenery.bd2.height;
@@ -2106,7 +2160,7 @@ var SceneBuilder = function (state) {
             state.bd5layer.body.immovable = true;
             state.bd5layer.body.allowGravity = false;
 
-            if (state.key == "level4" || state.key == "level5" || state.key == "level3") {
+            if (state.key == "level4" || state.key == "level5" || state.key == "level3" || state.key == "survival") {
                 state.bd1 = state.game.add.sprite(scenery.bd1.x, game.world.height - (scenery.ground.height + scenery.bd1.height), 'bd1');
                 state.bd1.width = scenery.bd1.width;
                 state.bd1.height = scenery.bd1.height;
@@ -2352,6 +2406,7 @@ function addFullscreenButton(state) {
         if (typeof toggleFullScreen === 'function') toggleFullScreen();
     });
     state.fullscreenIcon = icon;
+    state.fullscreenBtn = btn;
 }
 
 (function () {
