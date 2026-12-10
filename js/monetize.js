@@ -11,7 +11,7 @@
 var AGNI_ADS = {
     // Your AdSense publisher ID, e.g. 'ca-pub-1234567890123456'.
     // While this is empty, no ad code is loaded at all.
-    client: '',
+    client: 'ca-pub-5423074575740993',
     // Test mode shows Google's test ads. Set to false once H5 Games Ads
     // has been approved for your account and you are ready to release.
     testMode: true
