@@ -125,7 +125,7 @@
             align-items: center;
             justify-content: center;
         }
-        #installPopup, #reviewPopup {
+        #installPopup, #reviewPopup, #exitPopup {
             background: #01203B;
             border: 2px solid #42515E;
             border-radius: 16px;
@@ -137,38 +137,38 @@
             text-align: center;
             position: relative;
         }
-        #installPopup img, #reviewPopup img {
+        #installPopup img, #reviewPopup img, #exitPopup img {
             width: 64px;
             height: 64px;
             border-radius: 14px;
             margin-bottom: 12px;
         }
-        #installPopup h2, #reviewPopup h2 {
+        #installPopup h2, #reviewPopup h2, #exitPopup h2 {
             font-family: armalite, Arial, sans-serif;
             font-size: 22px;
             margin: 0 0 6px;
             color: #E8C252;
         }
-        #installPopup p.subtitle, #reviewPopup p.subtitle {
+        #installPopup p.subtitle, #reviewPopup p.subtitle, #exitPopup p.subtitle {
             font-size: 13px;
             color: #aac;
             margin: 0 0 18px;
         }
-        #installPopup ol, #reviewPopup ol {
+        #installPopup ol, #reviewPopup ol, #exitPopup ol {
             text-align: left;
             padding-left: 20px;
             margin: 0 0 20px;
             line-height: 1.8;
             font-size: 14px;
         }
-        #installPopup ol li, #reviewPopup ol li {
+        #installPopup ol li, #reviewPopup ol li, #exitPopup ol li {
             margin-bottom: 4px;
         }
-        #installPopup ol li .icon, #reviewPopup ol li .icon {
+        #installPopup ol li .icon, #reviewPopup ol li .icon, #exitPopup ol li .icon {
             font-style: normal;
             font-size: 16px;
         }
-        #installPopup .btn-install, #reviewPopup .btn-install {
+        #installPopup .btn-install, #reviewPopup .btn-install, #exitPopup .btn-install {
             display: block;
             width: 100%;
             padding: 12px;
@@ -181,7 +181,7 @@
             cursor: pointer;
             margin-bottom: 10px;
         }
-        #installPopup .btn-dismiss, #reviewPopup .btn-dismiss {
+        #installPopup .btn-dismiss, #reviewPopup .btn-dismiss, #exitPopup .btn-dismiss {
             display: block;
             width: 100%;
             padding: 10px;
@@ -192,7 +192,7 @@
             cursor: pointer;
             text-decoration: underline;
         }
-        #installPopup .btn-dismiss:hover, #reviewPopup .btn-dismiss:hover { color: #fff; }
+        #installPopup .btn-dismiss:hover, #reviewPopup .btn-dismiss:hover, #exitPopup .btn-dismiss:hover { color: #fff; }
         /* Review popup reuses the install popup look */
         #reviewOverlay {
             display: none;
@@ -204,13 +204,23 @@
             align-items: center;
             justify-content: center;
         }
+        #exitOverlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75);
+            z-index: 10002;
+            align-items: center;
+            justify-content: center;
+        }
         #reviewPopup .stars {
             font-size: 34px;
             color: #E8C252;
             letter-spacing: 6px;
             margin: 0 0 14px;
         }
-        #installPopup .close-x, #reviewPopup .close-x {
+        #installPopup .close-x, #reviewPopup .close-x, #exitPopup .close-x {
             position: absolute;
             top: 10px; right: 14px;
             font-size: 20px;
@@ -225,6 +235,8 @@
     <script src="js/phaser.min.js"></script>
     <script src="js/monetize.js"></script>
     <script src="js/gl.js"></script>
+    <script src="js/survival.js"></script>
+    <script src="js/exit.js"></script>
 
 </head>
 <body style="margin:0; padding:0; background-color:#01203B; width:100%; height:100%; overflow:hidden;">
@@ -270,6 +282,16 @@
             <!-- Android one-tap install button (shown by JS if beforeinstallprompt available) -->
             <button id="btnNativeInstall" class="btn-install" style="display:none" onclick="triggerNativeInstall()">&#11015; Install Now</button>
             <button class="btn-dismiss" onclick="dismissInstall()">Maybe later</button>
+        </div>
+    </div>
+
+    <!-- Exit confirmation (shown by the in-game Exit button, js/exit.js) -->
+    <div id="exitOverlay">
+        <div id="exitPopup" style="max-width:340px">
+            <h2>Leave this game?</h2>
+            <p class="subtitle" id="exitMessage">Your progress in this round will be lost.</p>
+            <button class="btn-install" onclick="agniExitConfirm()">Leave game</button>
+            <button class="btn-dismiss" onclick="agniExitCancel()">Keep playing</button>
         </div>
     </div>
 
