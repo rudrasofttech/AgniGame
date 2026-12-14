@@ -438,7 +438,7 @@
         //
         // Microsoft Store ID: Partner Center > Product management > Product identity
         // (looks like "9NXXXXXXXXXX").
-        var MS_STORE_PRODUCT_ID = '';
+        var MS_STORE_PRODUCT_ID = '9NBLGGH4RX5F';
         // Google Play package name: the "Package ID" you choose in PWABuilder's
         // Android options (e.g. "com.rudrasofttech.agni").
         var PLAY_PACKAGE_NAME = '';
@@ -462,7 +462,8 @@
         })();
 
         function reviewStore() {
-            var src = reviewGet('installSource');
+            // Only trusted inside the installed app, not in a normal browser tab.
+            var src = typeof agniStoreSource === 'function' ? agniStoreSource() : reviewGet('installSource');
             if (src === 'microsoft' && MS_STORE_PRODUCT_ID) return 'microsoft';
             if (src === 'play' && PLAY_PACKAGE_NAME) return 'play';
             return null;

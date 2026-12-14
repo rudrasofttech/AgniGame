@@ -343,6 +343,10 @@ var stageOptionState = {
             safeStorage.set('stageCleared', 0);
         }
 
+        // Microsoft Store app: once the 15-day trial is over, show the
+        // "Buy Full Game" screen instead of the menus (js/monetize.js).
+        if (typeof addFullGameUI === 'function' && addFullGameUI(this)) return;
+
         if (this.view === 'levels') {
             this.showLevels();
         } else {
