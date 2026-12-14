@@ -1,5 +1,5 @@
 // Bump this on every deploy so installed players get the new files.
-const CACHE_NAME = 'agni-v5';
+const CACHE_NAME = 'agni-v6';
 
 const ASSETS = [
     './',
